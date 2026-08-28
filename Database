@@ -1,0 +1,47 @@
+#include <Adafruit_Fingerprint.h>
+#include <SoftwareSerial.h>
+
+// Set up SoftwareSerial (RX = Pin 2, TX = Pin 3)
+SoftwareSerial mySerial(2, 3);
+Adafruit_Fingerprint finger = Adafruit_Fingerprint(&mySerial);
+
+void setup() {
+  Serial.begin(9600);
+  while (!Serial); 
+  delay(100);
+
+  // Initialize fingerprint sensor at default 57600 baud rate
+  finger.begin(57600);
+
+  if (finger.verifyPassword()) {
+    Serial.println("System initialized: Sensor connected.");
+  } else {
+    Serial.println("Error: Fingerprint sensor not found. Check wiring.");
+    while (1) { delay(1); }
+  }
+}
+
+void loop() {
+  getFingerprintID();
+  delay(50); // Small pause between checks
+}
+
+// Function to read and output matching Fingerprint ID
+uint8_t getFingerprintID() {
+  uint8_t p = finger.getImage();
+  if (p != FINGERPRINT_OK) return p;
+
+  p = finger.image2Tz();
+  if (p != FINGERPRINT_OK) return p;
+
+  p = finger.fingerSearch();
+  if (p != FINGERPRINT_OK) return p;
+
+  // Print structured output to Serial for backend capture
+  Serial.print("ID:");
+  Serial.print(finger.fingerID);
+  Serial.print(",CONFIDENCE:");
+  Serial.println(finger.confidence);
+
+  return finger.fingerID;
+}
